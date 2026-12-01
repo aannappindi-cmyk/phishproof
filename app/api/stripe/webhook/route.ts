@@ -8,7 +8,7 @@ import { stripe, applyCheckoutSession, syncSubscription } from "@/lib/stripe";
 //   customer.subscription.created, customer.subscription.updated, customer.subscription.deleted,
 //   invoice.payment_failed, charge.refunded, charge.dispute.created
 export async function POST(req: Request) {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  const secret = (process.env.STRIPE_WEBHOOK_SECRET ?? "").trim().replace(/^["']|["']$/g, "");
   if (!secret) return NextResponse.json({ error: "Webhook not configured" }, { status: 501 });
 
   const payload = await req.text();

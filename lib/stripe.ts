@@ -5,7 +5,8 @@ import { PRICES, type PaidPlan } from "./plans";
 // STRIPE_SECRET_KEY is set in Vercel. Prefer a restricted key (rk_...) with only the
 // permissions this file uses; a secret key (sk_test_/sk_live_) also works.
 function key(): string {
-  return process.env.STRIPE_SECRET_KEY ?? "";
+  // Tolerate spaces, line breaks or quotes picked up when pasting into Vercel.
+  return (process.env.STRIPE_SECRET_KEY ?? "").trim().replace(/^["']|["']$/g, "");
 }
 
 export function stripeConfigured(): boolean {

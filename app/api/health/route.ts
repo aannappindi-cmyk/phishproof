@@ -23,7 +23,7 @@ export async function GET() {
     ? "OK: ANTHROPIC_API_KEY is set."
     : "NOT SET: add ANTHROPIC_API_KEY in Vercel Settings > Environment Variables, then redeploy.";
   const stripe = stripeConfigured()
-    ? `OK: STRIPE_SECRET_KEY is set (${stripeTestMode() ? "test mode" : "live mode"}, ${(process.env.STRIPE_SECRET_KEY ?? "").startsWith("rk_") ? "restricted key" : "secret key; a restricted key is recommended"}).`
+    ? `OK: STRIPE_SECRET_KEY is set (${stripeTestMode() ? "test mode" : "live mode"}, ${/^\s*["']?rk_/.test(process.env.STRIPE_SECRET_KEY ?? "") ? "restricted key" : "secret key; a restricted key is recommended"}).`
     : "NOT SET: add STRIPE_SECRET_KEY in Vercel Settings > Environment Variables, then redeploy.";
   const webhook = process.env.STRIPE_WEBHOOK_SECRET
     ? "OK: STRIPE_WEBHOOK_SECRET is set."
