@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { createSession, destroySession, destroyOtherSessions, requireUser } from "@/lib/auth";
 import { findOrgByCode, joinOrg, joinFromEmailInvite } from "@/lib/org";
+import { safeNext } from "@/lib/next";
 
 export type FormState = { error?: string; ok?: string };
 
@@ -41,7 +42,7 @@ export async function signup(_prev: FormState, form: FormData): Promise<FormStat
 
   await createSession(rows[0].id);
   const joinError = await joinIfInvited(rows[0].id, email, invite);
-  redirect(joinError ? `/account?notice=${encodeURIComponent(joinError)}` : "/dashboard");
+  redirect(joinError ? `/account?notice=${encodeURIComponent(joinError)}` : safeNext(form.get("next")) ?? "/dashboard");
 }
 
 export async function login(_prev: FormState, form: FormData): Promise<FormState> {
@@ -65,7 +66,7 @@ export async function login(_prev: FormState, form: FormData): Promise<FormState
     const joinError = org ? await joinOrg(user.id, org) : "That invite link is no longer valid.";
     if (joinError) redirect(`/account?notice=${encodeURIComponent(joinError)}`);
   }
-  redirect("/dashboard");
+  redirect(safeNext(form.get("next")) ?? "/dashboard");
 }
 
 export async function logout(): Promise<void> {

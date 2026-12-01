@@ -212,7 +212,7 @@ export default async function Dashboard() {
                 <span className={`badge ${pro ? "navy" : ""}`}>{pro ? (user.org_plan === "pro" ? "Club Pro" : "Pro") : "Free"}</span>
               </p>
               <p className="muted small">{left} training messages left today.</p>
-              {!pro && <Link href="/account#billing" className="btn sm">Upgrade</Link>}
+              {!pro && <Link href="/upgrade?plan=pro" className="btn sm">Upgrade to Pro</Link>}
             </div>
           </div>
         </div>

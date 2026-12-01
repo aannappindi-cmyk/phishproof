@@ -61,7 +61,7 @@ export default async function TrainingPage() {
             {left <= 0 && (
               <div className="notice warn">
                 <p>
-                  You&apos;ve used today&apos;s training messages. <Link href="/account#billing">Upgrade for more</Link>, or try a{" "}
+                  You&apos;ve used today&apos;s training messages. <Link href="/upgrade?plan=pro">Upgrade to Pro for more</Link>, or try a{" "}
                   <Link href="/learn">lesson and quiz</Link> in the meantime.
                 </p>
               </div>

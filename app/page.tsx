@@ -246,7 +246,7 @@ export default function Home() {
                   <li>{LIMITS.pro.checksPerDay} message checks a day</li>
                   <li>Everything in Free</li>
                 </ul>
-                <Link href="/signup" className="btn secondary block">Get Pro</Link>
+                <Link href="/upgrade?plan=pro" className="btn secondary block">Get Pro</Link>
               </div>
               <div className="plan featured">
                 <h3>Club Pro</h3>
@@ -257,7 +257,7 @@ export default function Home() {
                   <li>Up to {LIMITS.pro.orgMembers} members</li>
                   <li>Team reporting and CSV export</li>
                 </ul>
-                <Link href="/signup" className="btn block">Start your organization</Link>
+                <Link href="/upgrade?plan=club" className="btn block">Get Club Pro</Link>
               </div>
             </div>
           </div>

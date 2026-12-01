@@ -4,19 +4,36 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { login, signup, type FormState } from "@/app/actions";
 
-export default function AuthForm({ mode, invite, orgName }: { mode: "login" | "signup"; invite?: string; orgName?: string }) {
+export default function AuthForm({
+  mode,
+  invite,
+  orgName,
+  next,
+  intro,
+}: {
+  mode: "login" | "signup";
+  invite?: string;
+  orgName?: string;
+  next?: string;
+  intro?: string;
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(mode === "login" ? login : signup, {});
   const isSignup = mode === "signup";
   // Controlled so a failed attempt keeps what the person typed.
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const q = invite ? `?invite=${encodeURIComponent(invite)}` : "";
+  const params = new URLSearchParams();
+  if (invite) params.set("invite", invite);
+  if (next) params.set("next", next);
+  const q = params.size ? `?${params}` : "";
 
   return (
     <div className="auth-box">
       <h1>{isSignup ? "Create your account" : "Log in to PhishProof"}</h1>
       <p className="muted">
-        {orgName
+        {intro
+          ? intro
+          : orgName
           ? `You'll join ${orgName} when you ${isSignup ? "sign up" : "log in"}.`
           : isSignup
             ? "Free to start. No card required."
@@ -24,6 +41,7 @@ export default function AuthForm({ mode, invite, orgName }: { mode: "login" | "s
       </p>
       <form action={action} style={{ marginTop: 24 }}>
         {invite && <input type="hidden" name="invite" value={invite} />}
+        {next && <input type="hidden" name="next" value={next} />}
         {isSignup && (
           <div className="field">
             <label htmlFor="name">Full name</label>

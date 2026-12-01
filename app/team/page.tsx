@@ -66,7 +66,7 @@ export default async function TeamPage() {
         org.plan === "pro" ? (
           <a href="/team/export" className="btn secondary">Export CSV report</a>
         ) : (
-          <Link href="/account#billing" className="btn secondary">Upgrade to Club Pro</Link>
+          <Link href="/upgrade?plan=club" className="btn secondary">Upgrade to Club Pro</Link>
         )
       }
     >

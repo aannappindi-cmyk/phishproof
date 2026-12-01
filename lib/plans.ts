@@ -12,7 +12,7 @@ export const PRICES = {
   pro: {
     name: "PhishProof Pro",
     amount: 600, // cents per month
-    blurb: "For one person who wants unlimited practice.",
+    blurb: "For one person who wants a lot more practice.",
   },
   club: {
     name: "PhishProof Club Pro",

@@ -149,7 +149,7 @@ export default function TrainingPlayer(props: Props) {
           <p>{error}</p>
           {limitHit ? (
             <p style={{ marginTop: 8 }}>
-              <Link href="/account#billing">See plans</Link> · <Link href="/dashboard">Back to dashboard</Link>
+              <Link href="/upgrade?plan=pro">Upgrade to Pro</Link> · <Link href="/dashboard">Back to dashboard</Link>
             </p>
           ) : (
             !message && (
