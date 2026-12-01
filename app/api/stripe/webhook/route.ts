@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { stripe, applyCheckoutSession, endSubscription } from "@/lib/stripe";
+import { stripe, applyCheckoutSession, syncSubscription } from "@/lib/stripe";
 
-// Optional: set STRIPE_WEBHOOK_SECRET and point a Stripe webhook at /api/stripe/webhook
-// so plans stay correct even if someone closes the tab before the success page loads,
-// and so cancellations made in Stripe's dashboard downgrade the account.
+// Point a Stripe webhook at /api/stripe/webhook and set STRIPE_WEBHOOK_SECRET.
+// Subscribe to exactly these events:
+//   checkout.session.completed, checkout.session.async_payment_succeeded,
+//   customer.subscription.created, customer.subscription.updated, customer.subscription.deleted,
+//   invoice.payment_failed, charge.refunded, charge.dispute.created
 export async function POST(req: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!secret) return NextResponse.json({ error: "Webhook not configured" }, { status: 501 });
@@ -18,10 +20,38 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  if (event.type === "checkout.session.completed") {
-    await applyCheckoutSession(event.data.object);
-  } else if (event.type === "customer.subscription.deleted") {
-    await endSubscription(event.data.object.id);
+  try {
+    switch (event.type) {
+      // Paid checkout: turn the plan on. Async methods (bank debits) finish later.
+      case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded":
+        await applyCheckoutSession(event.data.object);
+        break;
+
+      // Renewals, failed payments (past_due, then unpaid/canceled) and cancellations.
+      case "customer.subscription.created":
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+        await syncSubscription(event.data.object);
+        break;
+
+      // Stripe retries failed renewals and emails the customer; the plan follows
+      // the subscription status above. Logged so it shows in Vercel's logs.
+      case "invoice.payment_failed":
+        console.warn("stripe: renewal payment failed", event.data.object.id, event.data.object.customer);
+        break;
+
+      // Refunds and disputes are handled by hand in the Stripe Dashboard
+      // (cancel the subscription there if access should end).
+      case "charge.refunded":
+      case "charge.dispute.created":
+        console.warn(`stripe: ${event.type}`, event.data.object.id);
+        break;
+    }
+  } catch (err) {
+    console.error("stripe webhook handler failed", event.type, err);
+    // A 500 makes Stripe retry the event later.
+    return NextResponse.json({ error: "Handler failed" }, { status: 500 });
   }
   return NextResponse.json({ received: true });
 }

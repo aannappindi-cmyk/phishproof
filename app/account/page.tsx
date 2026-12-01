@@ -3,7 +3,7 @@ import AppShell from "@/components/AppShell";
 import { ProfileForm, PasswordForm, JoinForm, CreateOrgForm } from "@/components/Forms";
 import { requireUser, effectivePlan, isOrganizer } from "@/lib/auth";
 import { leaveOrg, signOutOtherDevices } from "@/app/actions";
-import { startCheckout, cancelSubscription } from "@/app/billing/actions";
+import { startCheckout, cancelSubscription, openBillingPortal } from "@/app/billing/actions";
 import { PRICES, LIMITS, dollars } from "@/lib/plans";
 import { stripeConfigured, stripeTestMode } from "@/lib/stripe";
 import { db } from "@/lib/db";
@@ -117,10 +117,16 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                   <td className="num">
                     {user.plan === "pro" ? (
                       demo ? <span className="badge navy">Included</span> : user.stripe_subscription_id ? (
-                        <form action={cancelSubscription}>
-                          <input type="hidden" name="which" value="pro" />
-                          <button className="btn danger sm">Cancel</button>
-                        </form>
+                        <div className="btn-row" style={{ justifyContent: "flex-end" }}>
+                          <form action={openBillingPortal}>
+                            <input type="hidden" name="which" value="pro" />
+                            <button className="btn secondary sm">Billing & invoices</button>
+                          </form>
+                          <form action={cancelSubscription}>
+                            <input type="hidden" name="which" value="pro" />
+                            <button className="btn danger sm">Cancel</button>
+                          </form>
+                        </div>
                       ) : <span className="badge navy">Current</span>
                     ) : (
                       <form action={startCheckout}>
@@ -137,10 +143,16 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                   <td className="num">
                     {user.org_plan === "pro" ? (
                       organizer && org?.stripe_subscription_id ? (
-                        <form action={cancelSubscription}>
-                          <input type="hidden" name="which" value="club" />
-                          <button className="btn danger sm">Cancel</button>
-                        </form>
+                        <div className="btn-row" style={{ justifyContent: "flex-end" }}>
+                          <form action={openBillingPortal}>
+                            <input type="hidden" name="which" value="club" />
+                            <button className="btn secondary sm">Billing & invoices</button>
+                          </form>
+                          <form action={cancelSubscription}>
+                            <input type="hidden" name="which" value="club" />
+                            <button className="btn danger sm">Cancel</button>
+                          </form>
+                        </div>
                       ) : <span className="badge navy">Current</span>
                     ) : organizer ? (
                       <form action={startCheckout}>
@@ -156,7 +168,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             </table>
           </div>
           <p className="small muted" style={{ marginTop: 14 }}>
-            Payments are processed by Stripe. PhishProof never sees or stores your card number. You can cancel anytime here.
+            Payments are processed by Stripe. PhishProof never sees or stores your card number. Use Billing & invoices to download receipts, update your card or cancel.
           </p>
         </div>
       </div>

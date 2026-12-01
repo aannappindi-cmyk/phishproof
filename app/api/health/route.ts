@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db, findDatabaseEnvName } from "@/lib/db";
-import { stripeConfigured, stripeTestMode } from "@/lib/stripe";
+import { stripeConfigured, stripeTestMode, automaticTaxEnabled } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +23,13 @@ export async function GET() {
     ? "OK: ANTHROPIC_API_KEY is set."
     : "NOT SET: add ANTHROPIC_API_KEY in Vercel Settings > Environment Variables, then redeploy.";
   const stripe = stripeConfigured()
-    ? `OK: STRIPE_SECRET_KEY is set (${stripeTestMode() ? "test mode" : "live mode"}).`
+    ? `OK: STRIPE_SECRET_KEY is set (${stripeTestMode() ? "test mode" : "live mode"}, ${(process.env.STRIPE_SECRET_KEY ?? "").startsWith("rk_") ? "restricted key" : "secret key; a restricted key is recommended"}).`
     : "NOT SET: add STRIPE_SECRET_KEY in Vercel Settings > Environment Variables, then redeploy.";
-  const webhook = process.env.STRIPE_WEBHOOK_SECRET ? "OK: STRIPE_WEBHOOK_SECRET is set." : "Optional, not set.";
-  return NextResponse.json({ database, ai_key: ai, stripe, stripe_webhook: webhook });
+  const webhook = process.env.STRIPE_WEBHOOK_SECRET
+    ? "OK: STRIPE_WEBHOOK_SECRET is set."
+    : "NOT SET: add a webhook endpoint in Stripe and set STRIPE_WEBHOOK_SECRET, so renewals and cancellations update plans.";
+  const tax = automaticTaxEnabled()
+    ? "ON: Checkout calculates tax where you have active registrations in Stripe Tax."
+    : "OFF: set STRIPE_AUTOMATIC_TAX=on after setting up Stripe Tax.";
+  return NextResponse.json({ database, ai_key: ai, stripe, stripe_webhook: webhook, stripe_tax: tax });
 }

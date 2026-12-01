@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser, isOrganizer } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { PRICES, type PaidPlan } from "@/lib/plans";
-import { stripe, stripeConfigured, endSubscription } from "@/lib/stripe";
+import { type PaidPlan } from "@/lib/plans";
+import { stripe, stripeConfigured, endSubscription, priceIdFor, customerFor, automaticTaxEnabled } from "@/lib/stripe";
 
 async function origin(): Promise<string> {
   const h = await headers();
@@ -27,32 +27,32 @@ export async function startCheckout(form: FormData): Promise<void> {
   if (plan === "club" && user.org_plan === "pro") fail("Your organization already has Club Pro.");
   if (plan === "pro" && user.plan === "pro") fail("You already have Pro.");
 
-  const price = PRICES[plan];
   const metadata = { plan, user_id: String(user.id), org_id: user.org_id ? String(user.org_id) : "" };
   const base = await origin();
+  const tax = automaticTaxEnabled();
   let url: string | null = null;
   try {
+    const [price, customer] = await Promise.all([
+      priceIdFor(plan),
+      customerFor({ plan, userId: user.id, email: user.email, name: user.name, orgId: user.org_id, orgName: user.org_name }),
+    ]);
     const session = await stripe().checkout.sessions.create({
       mode: "subscription",
-      customer_email: user.email,
+      customer,
       client_reference_id: String(user.id),
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: "usd",
-            unit_amount: price.amount,
-            recurring: { interval: "month" },
-            product_data: {
-              name: price.name,
-              description: plan === "club" ? `${price.blurb} Organization: ${user.org_name}` : price.blurb,
-            },
-          },
-        },
-      ],
+      line_items: [{ price, quantity: 1 }],
       metadata,
       subscription_data: { metadata },
       allow_promotion_codes: true,
+      ...(tax
+        ? {
+            automatic_tax: { enabled: true },
+            // Tax the address entered at checkout, and let organizations add a tax ID.
+            billing_address_collection: "required" as const,
+            customer_update: { address: "auto" as const, name: "auto" as const },
+            tax_id_collection: { enabled: true },
+          }
+        : {}),
       success_url: `${base}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}/account?notice=${encodeURIComponent("Checkout cancelled. You haven't been charged.")}#billing`,
     });
@@ -90,4 +90,28 @@ export async function cancelSubscription(form: FormData): Promise<void> {
   await endSubscription(subscriptionId);
   revalidatePath("/", "layout");
   fail("Your subscription was cancelled. You're back on the Free plan.");
+}
+
+/** Stripe's hosted billing page: invoices, receipts, payment method, cancel. */
+export async function openBillingPortal(form: FormData): Promise<void> {
+  const user = await requireUser();
+  const which = form.get("which") === "club" ? "club" : "pro";
+  if (which === "club" && !isOrganizer(user)) fail("Only an organizer can manage the organization's billing.");
+  const pool = await db();
+  const { rows } =
+    which === "club"
+      ? await pool.query<{ stripe_customer_id: string | null }>("SELECT stripe_customer_id FROM organizations WHERE id = $1", [user.org_id])
+      : await pool.query<{ stripe_customer_id: string | null }>("SELECT stripe_customer_id FROM users WHERE id = $1", [user.id]);
+  const customer = rows[0]?.stripe_customer_id;
+  if (!customer) fail("There's no billing history on this account yet.");
+  let url: string | null = null;
+  try {
+    const session = await stripe().billingPortal.sessions.create({ customer, return_url: `${await origin()}/account#billing` });
+    url = session.url;
+  } catch (err) {
+    console.error("portal failed", err);
+    fail("The billing page isn't available right now. Turn on the customer portal in Stripe (Settings > Billing > Customer portal).");
+  }
+  if (!url) fail("The billing page isn't available right now.");
+  redirect(url);
 }
