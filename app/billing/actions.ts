@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser, isOrganizer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { type PaidPlan } from "@/lib/plans";
-import { stripe, stripeConfigured, endSubscription, priceIdFor, customerFor, automaticTaxEnabled } from "@/lib/stripe";
+import { stripe, stripeConfigured, endSubscription, priceIdFor, customerFor, automaticTaxEnabled, describeStripeError } from "@/lib/stripe";
 
 async function origin(): Promise<string> {
   const h = await headers();
@@ -59,7 +59,7 @@ export async function startCheckout(form: FormData): Promise<void> {
     url = session.url;
   } catch (err) {
     console.error("checkout failed", err);
-    fail("We couldn't start checkout. Please try again in a minute.");
+    fail(describeStripeError(err, "We couldn't start checkout. Please try again in a minute."));
   }
   if (!url) fail("We couldn't start checkout. Please try again in a minute.");
   redirect(url);
@@ -85,7 +85,7 @@ export async function cancelSubscription(form: FormData): Promise<void> {
     await stripe().subscriptions.cancel(subscriptionId);
   } catch (err) {
     console.error("cancel failed", err);
-    fail("We couldn't cancel the subscription. Please try again.");
+    fail(describeStripeError(err, "We couldn't cancel the subscription. Please try again."));
   }
   await endSubscription(subscriptionId);
   revalidatePath("/", "layout");

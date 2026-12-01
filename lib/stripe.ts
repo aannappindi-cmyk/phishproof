@@ -193,3 +193,21 @@ export async function endSubscription(subscriptionId: string): Promise<void> {
     [subscriptionId]
   );
 }
+
+/**
+ * A short, safe explanation of a Stripe failure for the page, so a setup
+ * problem can be told apart from a temporary one. Never includes the key.
+ */
+export function describeStripeError(err: unknown, fallback: string): string {
+  if (err instanceof Stripe.errors.StripePermissionError) {
+    const perm = /Having the '([^']+)' permission/.exec(err.message)?.[1];
+    return `Payment setup problem: the site's Stripe key is missing a permission${perm ? ` (${perm})` : ""}. The site owner needs to add it in Stripe.`;
+  }
+  if (err instanceof Stripe.errors.StripeAuthenticationError) {
+    return "Payment setup problem: the site's Stripe key isn't valid (it may have been rolled or deleted). The site owner needs to update it.";
+  }
+  if (err instanceof Stripe.errors.StripeInvalidRequestError) {
+    return `Payment setup problem: Stripe rejected the request${err.code ? ` (${err.code})` : ""}. The site owner can see details in Stripe's request logs.`;
+  }
+  return fallback;
+}
