@@ -1,17 +1,18 @@
 import { redirect } from "next/navigation";
-import Nav, { Footer } from "@/components/Nav";
+import AuthLayout from "@/components/AuthLayout";
 import AuthForm from "@/components/AuthForm";
 import { getCurrentUser } from "@/lib/auth";
+import { findOrgByCode } from "@/lib/org";
 
-export default async function LoginPage() {
-  if (await getCurrentUser()) redirect("/dashboard");
+export const dynamic = "force-dynamic";
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ invite?: string }> }) {
+  const { invite } = await searchParams;
+  if (await getCurrentUser()) redirect(invite ? `/join/${encodeURIComponent(invite)}` : "/dashboard");
+  const org = invite ? await findOrgByCode(invite) : null;
   return (
-    <>
-      <Nav />
-      <main className="wrap">
-        <AuthForm mode="login" />
-      </main>
-      <Footer />
-    </>
+    <AuthLayout>
+      <AuthForm mode="login" invite={org?.invite_code} orgName={org?.name} />
+    </AuthLayout>
   );
 }
